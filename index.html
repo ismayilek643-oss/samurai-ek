@@ -1,0 +1,615 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>⚔️ SAMURAI vs KENJI | Retro Fighting Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, #0b1120, #03060c);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Press Start 2P', monospace;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .game-container {
+      position: relative;
+      display: inline-block;
+      border-radius: 28px;
+      box-shadow: 0 30px 35px -12px rgba(0,0,0,0.8), inset 0 1px 4px rgba(255,255,200,0.2);
+    }
+
+    canvas {
+      display: block;
+      border-radius: 24px;
+      box-shadow: 0 0 0 5px #ffefcf, 0 0 0 10px #442a0e;
+      cursor: none;
+    }
+
+    /* UI overlay */
+    .ui-panel {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      width: 100%;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 28px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .health-card {
+      flex: 1;
+      background: #1f1306;
+      border-radius: 20px;
+      padding: 5px;
+      box-shadow: inset 0 2px 5px #00000055, 0 4px 8px black;
+    }
+
+    .health-bg {
+      background: #6b1a1a;
+      height: 28px;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .health-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff6a4b, #dc2f1a);
+      transition: width 0.12s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+
+    .player-fill {
+      background: linear-gradient(90deg, #3ec1ff, #0f6eff);
+    }
+
+    .enemy-fill {
+      background: linear-gradient(90deg, #ff884d, #f53b1f);
+    }
+
+    .timer-block {
+      background: #1e1710;
+      width: 110px;
+      text-align: center;
+      padding: 12px 0;
+      font-size: 32px;
+      font-weight: bold;
+      color: #fff3d1;
+      text-shadow: 0 0 6px #ffb347;
+      border-radius: 60px;
+      border: 2px solid #f5bc70;
+      box-shadow: 0 5px 0 #5a3516;
+      letter-spacing: 2px;
+    }
+
+    .vs-badge {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: -12px;
+      background: #f5bc70;
+      color: #2a1806;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 5px 20px;
+      border-radius: 40px;
+      box-shadow: 0 2px 0 #7a4d1a;
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(5px);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.2s ease;
+    }
+
+    .result-text {
+      font-size: 42px;
+      background: #070b12dd;
+      padding: 18px 32px;
+      border-radius: 60px;
+      border: 3px solid #f7d44a;
+      color: #ffe5a3;
+      text-shadow: 5px 5px 0 #782b00;
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    .controls-info {
+      position: absolute;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      width: max-content;
+      margin: 0 auto;
+      background: #0c0f18cc;
+      backdrop-filter: blur(8px);
+      padding: 10px 24px;
+      border-radius: 60px;
+      font-size: 10px;
+      display: flex;
+      gap: 42px;
+      font-family: monospace;
+      font-weight: bold;
+      color: #f0ebd8;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .controls-info span {
+      background: #202433;
+      padding: 6px 14px;
+      border-radius: 30px;
+      letter-spacing: 1px;
+    }
+
+    .reset-btn {
+      position: absolute;
+      bottom: 90px;
+      right: 22px;
+      background: #ffd966;
+      border: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 30;
+      transition: 0.05s linear;
+      box-shadow: 0 4px 0 #9b601e;
+      color: #2c1b0a;
+    }
+    .reset-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #9b601e;
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <canvas width="1024" height="576"></canvas>
+  <div class="ui-panel">
+    <div class="health-card">
+      <div class="health-bg"><div id="playerHealthFill" class="health-fill player-fill" style="width: 100%"></div></div>
+    </div>
+    <div class="timer-block" id="timerDisplay">60</div>
+    <div class="health-card">
+      <div class="health-bg"><div id="enemyHealthFill" class="health-fill enemy-fill" style="width: 100%"></div></div>
+    </div>
+    <div class="vs-badge">⚔️ BATTLE ⚔️</div>
+  </div>
+  <div id="resultOverlay" class="result-overlay">
+    <div id="resultMessage" class="result-text">WINNER</div>
+  </div>
+  <div class="controls-info">
+    <span>🐉 SAMURAI : A  D  |  W JUMP  |  [SPACE] ATTACK</span>
+    <span>👹 KENJI :  ←  →  |  ↑ JUMP  |  [ENTER] ATTACK</span>
+  </div>
+  <button id="resetFightBtn" class="reset-btn">⚡ RESTART DUEL</button>
+</div>
+
+<script>
+  (function(){
+    // ------------------- CANVAS & PHYSICS ------------------
+    const canvas = document.querySelector('canvas');
+    const c = canvas.getContext('2d');
+    canvas.width = 1024;
+    canvas.height = 576;
+    const GRAVITY = 0.7;
+    const GROUND_Y = canvas.height - 96;
+
+    // ------------------- DOM elements ----------------------
+    const playerHealthFill = document.getElementById('playerHealthFill');
+    const enemyHealthFill = document.getElementById('enemyHealthFill');
+    const timerDisplaySpan = document.getElementById('timerDisplay');
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resultMsgSpan = document.getElementById('resultMessage');
+    const resetBtn = document.getElementById('resetFightBtn');
+
+    // ------------------- GAME STATE ------------------------
+    let gameActive = true;
+    let timerSeconds = 60;
+    let timerInterval = null;
+
+    // ------------------- UTILITIES -------------------------
+    function stopTimer() {
+      if(timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function startTimer() {
+      if(timerInterval) stopTimer();
+      timerInterval = setInterval(() => {
+        if(!gameActive) return;
+        if(timerSeconds > 0) {
+          timerSeconds--;
+          timerDisplaySpan.innerText = timerSeconds;
+          if(timerSeconds === 0) {
+            if(gameActive) determineMatchWinner();
+          }
+        } else {
+          if(gameActive) determineMatchWinner();
+        }
+      }, 1000);
+    }
+
+    function determineMatchWinner() {
+      if(!gameActive) return;
+      gameActive = false;
+      stopTimer();
+      let winnerText = '';
+      if(samurai.health === kenji.health) winnerText = '⚡ DRAW ⚡';
+      else if(samurai.health > kenji.health) winnerText = '🏆 SAMURAI VICTORY! 🏆';
+      else winnerText = '🏆 KENJI VICTORY! 🏆';
+      resultMsgSpan.innerText = winnerText;
+      resultOverlay.style.visibility = 'visible';
+      resultOverlay.style.opacity = '1';
+    }
+
+    function fullReset() {
+      gameActive = true;
+      timerSeconds = 60;
+      timerDisplaySpan.innerText = "60";
+      stopTimer();
+      startTimer();
+
+      samurai.health = 100;
+      kenji.health = 100;
+      samurai.dead = false;
+      kenji.dead = false;
+      samurai.isAttacking = false;
+      kenji.isAttacking = false;
+      samurai.velocity.x = 0; samurai.velocity.y = 0;
+      kenji.velocity.x = 0; kenji.velocity.y = 0;
+      
+      samurai.position.x = 180;
+      samurai.position.y = GROUND_Y - samurai.height;
+      kenji.position.x = 720;
+      kenji.position.y = GROUND_Y - kenji.height;
+
+      samurai.switchSprite('idle');
+      kenji.switchSprite('idle');
+      samurai.framesCurrent = 0;
+      kenji.framesCurrent = 0;
+      
+      playerHealthFill.style.width = '100%';
+      enemyHealthFill.style.width = '100%';
+      
+      resultOverlay.style.opacity = '0';
+      resultOverlay.style.visibility = 'hidden';
+      
+      setTimeout(() => {
+        if(samurai) samurai.isAttacking = false;
+        if(kenji) kenji.isAttacking = false;
+      }, 10);
+    }
+
+    // ------------------- COLLISION (exact from original) ---
+    function rectangularCollision({ rectangle1, rectangle2 }) {
+      return (
+        rectangle1.attackBox.position.x + rectangle1.attackBox.width >= rectangle2.position.x &&
+        rectangle1.attackBox.position.x <= rectangle2.position.x + rectangle2.width &&
+        rectangle1.attackBox.position.y + rectangle1.attackBox.height >= rectangle2.position.y &&
+        rectangle1.attackBox.position.y <= rectangle2.position.y + rectangle2.height
+      );
+    }
+
+    // ------------------- SPRITE BASE -----------------------
+    class Sprite {
+      constructor({ position, imageSrc, scale = 1, framesMax = 1, offset = { x: 0, y: 0 } }) {
+        this.position = position;
+        this.width = 50;
+        this.height = 150;
+        this.image = new Image();
+        this.image.src = imageSrc;
+        this.scale = scale;
+        this.framesMax = framesMax;
+        this.framesCurrent = 0;
+        this.framesElapsed = 0;
+        this.framesHold = 5;
+        this.offset = offset;
+      }
+      draw() {
+        if (!this.image.complete || !this.image.naturalWidth) return;
+        const frameW = this.image.width / this.framesMax;
+        c.drawImage(
+          this.image,
+          this.framesCurrent * frameW, 0, frameW, this.image.height,
+          this.position.x - this.offset.x, this.position.y - this.offset.y,
+          frameW * this.scale, this.image.height * this.scale
+        );
+      }
+      animateFrames() {
+        this.framesElapsed++;
+        if (this.framesElapsed % this.framesHold === 0) {
+          if (this.framesCurrent < this.framesMax - 1) this.framesCurrent++;
+          else this.framesCurrent = 0;
+        }
+      }
+      update() {
+        this.draw();
+        this.animateFrames();
+      }
+    }
+
+    // ------------------- FIGHTER (ENHANCED) ----------------
+    class Fighter extends Sprite {
+      constructor({ position, velocity, imageSrc, scale = 1, framesMax = 1, offset = { x: 0, y: 0 }, sprites, attackBox }) {
+        super({ position, imageSrc, scale, framesMax, offset });
+        this.velocity = velocity;
+        this.width = 50;
+        this.height = 150;
+        this.lastKey = null;
+        this.attackBox = {
+          position: { x: this.position.x, y: this.position.y },
+          offset: attackBox.offset,
+          width: attackBox.width,
+          height: attackBox.height
+        };
+        this.isAttacking = false;
+        this.health = 100;
+        this.framesHold = 5;
+        this.sprites = sprites;
+        this.dead = false;
+        
+        for (const key in this.sprites) {
+          const img = new Image();
+          img.src = this.sprites[key].imageSrc;
+          this.sprites[key].image = img;
+          this.sprites[key].framesMax = this.sprites[key].framesMax;
+        }
+      }
+
+      update() {
+        if (!this.dead) this.animateFrames();
+        this.draw();
+        this.attackBox.position.x = this.position.x + this.attackBox.offset.x;
+        this.attackBox.position.y = this.position.y + this.attackBox.offset.y;
+
+        this.position.x += this.velocity.x;
+        this.position.y += this.velocity.y;
+        if (this.position.y + this.height + this.velocity.y >= GROUND_Y) {
+          this.velocity.y = 0;
+          this.position.y = GROUND_Y - this.height;
+        } else {
+          this.velocity.y += GRAVITY;
+        }
+      }
+
+      attack() {
+        if(this.dead) return;
+        this.switchSprite('attack1');
+        this.isAttacking = true;
+        setTimeout(() => { if(this) this.isAttacking = false; }, 110);
+      }
+
+      takeHit() {
+        if(this.dead) return;
+        this.health = Math.max(0, this.health - 10);
+        if(this === samurai) playerHealthFill.style.width = this.health + '%';
+        else enemyHealthFill.style.width = this.health + '%';
+        
+        if(this.health <= 0) {
+          this.switchSprite('death');
+        } else {
+          this.switchSprite('takeHit');
+        }
+      }
+
+      switchSprite(spriteName) {
+        if(this.dead && this.image !== this.sprites.death.image) return;
+        if (this.image === this.sprites.death.image) {
+          if (this.framesCurrent === this.sprites.death.framesMax - 1) this.dead = true;
+          return;
+        }
+        // lock full attack/hit anims
+        if (this.image === this.sprites.attack1.image && this.framesCurrent < this.sprites.attack1.framesMax - 1) return;
+        if (this.image === this.sprites.takeHit.image && this.framesCurrent < this.sprites.takeHit.framesMax - 1) return;
+        
+        const target = this.sprites[spriteName];
+        if(target && this.image !== target.image) {
+          this.image = target.image;
+          this.framesMax = target.framesMax;
+          this.framesCurrent = 0;
+        }
+      }
+    }
+
+    // ------------------- ALL SPRITE LINKS (RAW GITHUB) ------
+    // Use raw.githubusercontent.com for direct images (valid & fast)
+    const baseSamurai = 'https://raw.githubusercontent.com/chriscourses/fighting-game/main/img/samuraiMack/';
+    const baseKenji = 'https://raw.githubusercontent.com/chriscourses/fighting-game/main/img/kenji/';
+    
+    const samuraiSprites = {
+      idle: { imageSrc: baseSamurai + 'Idle.png', framesMax: 8 },
+      run: { imageSrc: baseSamurai + 'Run.png', framesMax: 8 },
+      jump: { imageSrc: baseSamurai + 'Jump.png', framesMax: 2 },
+      fall: { imageSrc: baseSamurai + 'Fall.png', framesMax: 2 },
+      attack1: { imageSrc: baseSamurai + 'Attack1.png', framesMax: 6 },
+      takeHit: { imageSrc: baseSamurai + 'Take%20Hit.png', framesMax: 4 },
+      death: { imageSrc: baseSamurai + 'Death.png', framesMax: 6 }
+    };
+    
+    const kenjiSprites = {
+      idle: { imageSrc: baseKenji + 'Idle.png', framesMax: 4 },
+      run: { imageSrc: baseKenji + 'Run.png', framesMax: 8 },
+      jump: { imageSrc: baseKenji + 'Jump.png', framesMax: 2 },
+      fall: { imageSrc: baseKenji + 'Fall.png', framesMax: 2 },
+      attack1: { imageSrc: baseKenji + 'Attack1.png', framesMax: 4 },
+      takeHit: { imageSrc: baseKenji + 'Take%20hit.png', framesMax: 3 },
+      death: { imageSrc: baseKenji + 'Death.png', framesMax: 7 }
+    };
+    
+    // Background & shop (atmosphere)
+    const background = new Sprite({
+      position: { x: 0, y: 0 },
+      imageSrc: 'https://raw.githubusercontent.com/chriscourses/fighting-game/main/img/background.png',
+      scale: 1,
+      framesMax: 1
+    });
+    const shop = new Sprite({
+      position: { x: 620, y: 140 },
+      imageSrc: 'https://raw.githubusercontent.com/chriscourses/fighting-game/main/img/shop.png',
+      scale: 2.65,
+      framesMax: 6
+    });
+    
+    // Create fighters
+    const samurai = new Fighter({
+      position: { x: 180, y: GROUND_Y - 150 },
+      velocity: { x: 0, y: 0 },
+      imageSrc: samuraiSprites.idle.imageSrc,
+      scale: 2.5,
+      framesMax: 8,
+      offset: { x: 215, y: 157 },
+      sprites: samuraiSprites,
+      attackBox: { offset: { x: 100, y: 50 }, width: 160, height: 50 }
+    });
+    
+    const kenji = new Fighter({
+      position: { x: 720, y: GROUND_Y - 150 },
+      velocity: { x: 0, y: 0 },
+      imageSrc: kenjiSprites.idle.imageSrc,
+      scale: 2.5,
+      framesMax: 4,
+      offset: { x: 215, y: 167 },
+      sprites: kenjiSprites,
+      attackBox: { offset: { x: -170, y: 50 }, width: 170, height: 50 }
+    });
+    
+    // ------------------- INPUT HANDLING ---------------------
+    const keys = {
+      a: { pressed: false }, d: { pressed: false },
+      ArrowLeft: { pressed: false }, ArrowRight: { pressed: false }
+    };
+    
+    // ------------------- ANIMATION LOOP (FULL GAMEPLAY) -----
+    function animateGame() {
+      requestAnimationFrame(animateGame);
+      if(!gameActive) {
+        c.fillStyle = '#10141f';
+        c.fillRect(0,0,canvas.width,canvas.height);
+        background.update();
+        shop.update();
+        samurai.draw();
+        kenji.draw();
+        return;
+      }
+      
+      c.fillStyle = '#171e2c';
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      background.update();
+      shop.update();
+      samurai.update();
+      kenji.update();
+      
+      // ----- SAMURAI movement (player 1)
+      samurai.velocity.x = 0;
+      if(!samurai.dead){
+        if(keys.a.pressed && samurai.lastKey === 'a') { samurai.velocity.x = -5; samurai.switchSprite('run'); }
+        else if(keys.d.pressed && samurai.lastKey === 'd') { samurai.velocity.x = 5; samurai.switchSprite('run'); }
+        else samurai.switchSprite('idle');
+        if(samurai.velocity.y < 0) samurai.switchSprite('jump');
+        else if(samurai.velocity.y > 0) samurai.switchSprite('fall');
+      }
+      
+      // ----- KENJI movement (player 2)
+      kenji.velocity.x = 0;
+      if(!kenji.dead){
+        if(keys.ArrowLeft.pressed && kenji.lastKey === 'ArrowLeft') { kenji.velocity.x = -5; kenji.switchSprite('run'); }
+        else if(keys.ArrowRight.pressed && kenji.lastKey === 'ArrowRight') { kenji.velocity.x = 5; kenji.switchSprite('run'); }
+        else kenji.switchSprite('idle');
+        if(kenji.velocity.y < 0) kenji.switchSprite('jump');
+        else if(kenji.velocity.y > 0) kenji.switchSprite('fall');
+      }
+      
+      // ---- ATTACK DETECTION ----
+      // Samurai attacks Kenji
+      if(rectangularCollision({ rectangle1: samurai, rectangle2: kenji }) && samurai.isAttacking && samurai.framesCurrent === 4 && !kenji.dead) {
+        kenji.takeHit();
+        samurai.isAttacking = false;
+        if(kenji.health <= 0 && gameActive) setTimeout(()=> determineMatchWinner(), 20);
+      }
+      if(samurai.isAttacking && samurai.framesCurrent === 4) samurai.isAttacking = false;
+      
+      // Kenji attacks Samurai
+      if(rectangularCollision({ rectangle1: kenji, rectangle2: samurai }) && kenji.isAttacking && kenji.framesCurrent === 2 && !samurai.dead) {
+        samurai.takeHit();
+        kenji.isAttacking = false;
+        if(samurai.health <= 0 && gameActive) setTimeout(()=> determineMatchWinner(), 20);
+      }
+      if(kenji.isAttacking && kenji.framesCurrent === 2) kenji.isAttacking = false;
+      
+      // extra health safety end
+      if(gameActive && (samurai.health <= 0 || kenji.health <= 0)) determineMatchWinner();
+    }
+    
+    // ------------------- EVENT LISTENERS --------------------
+    window.addEventListener('keydown', (e) => {
+      if(!gameActive) return;
+      // Samurai controls
+      if(!samurai.dead) {
+        if(e.key === 'd') { keys.d.pressed = true; samurai.lastKey = 'd'; e.preventDefault(); }
+        else if(e.key === 'a') { keys.a.pressed = true; samurai.lastKey = 'a'; e.preventDefault(); }
+        else if(e.key === 'w') { if(samurai.velocity.y === 0) samurai.velocity.y = -15; e.preventDefault(); }
+        else if(e.key === ' ') { samurai.attack(); e.preventDefault(); }
+      }
+      // Kenji controls
+      if(!kenji.dead) {
+        if(e.key === 'ArrowRight') { keys.ArrowRight.pressed = true; kenji.lastKey = 'ArrowRight'; e.preventDefault(); }
+        else if(e.key === 'ArrowLeft') { keys.ArrowLeft.pressed = true; kenji.lastKey = 'ArrowLeft'; e.preventDefault(); }
+        else if(e.key === 'ArrowUp') { if(kenji.velocity.y === 0) kenji.velocity.y = -15; e.preventDefault(); }
+        else if(e.key === 'Enter') { kenji.attack(); e.preventDefault(); }
+      }
+      if(e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Enter') e.preventDefault();
+    });
+    
+    window.addEventListener('keyup', (e) => {
+      if(e.key === 'd') keys.d.pressed = false;
+      if(e.key === 'a') keys.a.pressed = false;
+      if(e.key === 'ArrowRight') keys.ArrowRight.pressed = false;
+      if(e.key === 'ArrowLeft') keys.ArrowLeft.pressed = false;
+    });
+    
+    resetBtn.addEventListener('click', () => fullReset());
+    
+    // final position corrections
+    samurai.position.y = GROUND_Y - samurai.height;
+    kenji.position.y = GROUND_Y - kenji.height;
+    
+    // launch game
+    startTimer();
+    animateGame();
+  })();
+</script>
+</body>
+</html>
